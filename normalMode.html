@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quanto comprar essa semana?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styleNormalMode.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__brand">
+    <span class="topbar__mark">📦</span>
+    <div class="topbar__title">
+      <span class="topbar__name">Quanto comprar essa semana?</span>
+      <span class="topbar__sub">Responda 5 perguntas sobre o produto e veja a recomendação</span>
+    </div>
+    <a href="index.html" class="mode-toggle">Modo avançado</a>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ======================= COLUNA ESQUERDA: PERGUNTAS ======================= -->
+  <section class="panel panel--inputs" aria-label="Perguntas sobre o produto">
+
+    <!-- pergunta 1: media -->
+    <article class="qcard" data-var="media">
+      <div class="qcard__head">
+        <span class="qcard__num">1</span>
+        <div>
+          <h3 class="qcard__question">Quanto desse item você costuma vender ou usar por semana, em média? (Média de pedidos)</h3>
+          <p class="qcard__hint">Olhe seu histórico dos últimos meses e estime a média semanal.</p>
+        </div>
+      </div>
+      <div class="qcard__control">
+        <input type="range" min="0" max="2000" step="1" value="400" id="slider-media" class="slider slider--neutral">
+        <output id="value-media" class="qcard__value">400 <span>un/semana</span></output>
+      </div>
+    </article>
+
+    <!-- pergunta 2: tendencia (alpha) -->
+    <article class="qcard" data-var="alpha">
+      <div class="qcard__head">
+        <span class="qcard__num">2</span>
+        <div>
+          <h3 class="qcard__question">Nas últimas semanas, a procura por esse item está subindo, caindo ou estável? (α — ângulo da demanda)</h3>
+          <p class="qcard__hint">Pense nas últimas 3 semanas de pedidos ou vendas.</p>
+        </div>
+      </div>
+      <div class="qcard__control">
+        <input type="range" min="-1.570" max="1.570" step="0.001" value="0" id="slider-alpha" class="slider">
+        <output id="label-alpha" class="qcard__value-text">Está estável</output>
+      </div>
+      <div class="qcard__scale">
+        <span>Caindo bastante</span>
+        <span>Estável</span>
+        <span>Subindo bastante</span>
+      </div>
+    </article>
+
+    <!-- pergunta 3: desvio (instabilidade) -->
+    <article class="qcard" data-var="desvio">
+      <div class="qcard__head">
+        <span class="qcard__num">3</span>
+        <div>
+          <h3 class="qcard__question">A procura por esse item costuma variar muito de semana para semana, ou é bem previsível? (Desvio padrão)</h3>
+          <p class="qcard__hint">Itens que às vezes vendem 10 e às vezes vendem 200 são imprevisíveis.</p>
+        </div>
+      </div>
+      <div class="qcard__control">
+        <input type="range" min="0" max="100" step="0.1" value="35" id="slider-desvio" class="slider">
+        <output id="label-desvio" class="qcard__value-text">Varia pouco</output>
+      </div>
+      <div class="qcard__scale">
+        <span>Bem previsível</span>
+        <span>Varia um pouco</span>
+        <span>Muito imprevisível</span>
+      </div>
+    </article>
+
+    <!-- pergunta 4: validade -->
+    <article class="qcard" data-var="validade">
+      <div class="qcard__head">
+        <span class="qcard__num">4</span>
+        <div>
+          <h3 class="qcard__question">Quanto tempo esse item ainda dura até vencer ou se tornar obsoleto? (Validade)</h3>
+          <p class="qcard__hint">Pode ser validade de fato, ou o tempo até o produto sair de linha.</p>
+        </div>
+      </div>
+      <div class="qcard__control">
+        <input type="range" min="0" max="100" step="0.1" value="50" id="slider-validade" class="slider">
+        <output id="label-validade" class="qcard__value-text">Meio termo</output>
+      </div>
+      <div class="qcard__scale">
+        <span>Vence rápido (~3 meses)</span>
+        <span>Dura bastante (18 meses+)</span>
+      </div>
+    </article>
+
+    <!-- pergunta 5: custo -->
+    <article class="qcard" data-var="custo">
+      <div class="qcard__head">
+        <span class="qcard__num">5</span>
+        <div>
+          <h3 class="qcard__question">Comparado com o resto do seu catálogo, esse item é caro ou barato de comprar? (Custo)</h3>
+          <p class="qcard__hint">Itens caros empatam mais dinheiro parado no estoque.</p>
+        </div>
+      </div>
+      <div class="qcard__control">
+        <input type="range" min="0" max="100" step="0.1" value="50" id="slider-custo" class="slider">
+        <output id="label-custo" class="qcard__value-text">Preço médio</output>
+      </div>
+      <div class="qcard__scale">
+        <span>Bem barato</span>
+        <span>Bem caro</span>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- ======================= COLUNA DIREITA: RESULTADO ======================= -->
+  <aside class="panel panel--result" aria-label="Recomendação de compra">
+
+    <div class="result-hero">
+      <span class="result-hero__label">Compre essa semana</span>
+      <span class="result-hero__value" id="final-value">400</span>
+      <span class="result-hero__unit">unidades</span>
+    </div>
+
+    <div class="result-compare">
+      <div class="result-compare__row">
+        <span>Sua média de sempre</span>
+        <strong id="compare-media">400 un</strong>
+      </div>
+      <div class="result-compare__row result-compare__row--diff">
+        <span>Ajuste recomendado</span>
+        <strong id="compare-diff">sem alteração</strong>
+      </div>
+    </div>
+
+    <div class="result-bar-wrap">
+      <div class="result-bar" id="result-bar">
+        <div class="result-bar__fill" id="result-bar-fill"></div>
+        <div class="result-bar__marker result-bar__marker--media" id="result-bar-media-marker"></div>
+      </div>
+      <div class="result-bar__labels">
+        <span>comprar bem menos</span>
+        <span>sua média</span>
+        <span>comprar bem mais</span>
+      </div>
+    </div>
+
+    <div class="result-why" id="result-why">
+      <span class="result-why__label">Por que essa recomendação?</span>
+      <p id="result-why-text">Com as respostas atuais, tudo está em equilíbrio — por isso a sugestão é manter sua média de sempre.</p>
+    </div>
+
+  </aside>
+
+</main>
+
+<footer class="explainer">
+  <button class="explainer__toggle" id="toggle-explainer" aria-expanded="false">
+    <span>Quero entender como essa recomendação é calculada</span>
+    <span class="explainer__chevron">⌄</span>
+  </button>
+
+  <div class="explainer__body" id="explainer-body" hidden>
+
+    <div class="explainer__intro">
+      <p>Esta ferramenta usa uma técnica de inteligência artificial chamada <strong>lógica fuzzy</strong> (lógica difusa), descrita no artigo científico <em>"A Inteligência Artificial (Lógica Fuzzy) para cálculo de estoque de segurança local em empresas multinacionais"</em> (Sá &amp; Wen, 2019). A ideia nasceu de um problema bem prático: um responsável por compras gastava muito tempo decidindo, "no olho", quanto pedir de cada item toda semana. A lógica fuzzy automatiza esse julgamento.</p>
+    </div>
+
+    <ol class="explainer__steps">
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">1</span> O problema que essa ferramenta resolve</h3>
+        <p>Imagine que você é responsável por repor o estoque de uma loja ou de um centro de distribuição. Toda semana você precisa decidir: "quanto eu compro desse produto?" Pedir pouco é arriscado — você corre o risco de faltar e perder venda ou descumprir um contrato. Pedir demais também é arriscado — você gasta dinheiro guardando produto, e se ele tiver validade, pode vencer na prateleira. A resposta certa depende de várias coisas ao mesmo tempo: como a demanda está se comportando, quanto tempo o produto ainda dura, e quanto ele custa. Fazer essa conta manualmente, item por item, toda semana, é cansativo e impreciso.</p>
+      </li>
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">2</span> Por que não basta uma régua simples</h3>
+        <p>Uma forma ingênua de resolver isso seria criar regras rígidas, do tipo "se a demanda variou mais de 50%, é instável; senão, é estável". O problema é que essa régua corta o mundo em dois de forma artificial. Um item que varia 49% cairia numa categoria, e outro que varia 51% cairia na categoria oposta, mesmo sendo praticamente iguais na prática — e isso faria a recomendação de compra pular de um jeito brusco e injusto. A lógica fuzzy resolve isso permitindo respostas "de boca pequena": um item pode ser, ao mesmo tempo, um pouquinho estável e um pouquinho instável, na proporção certa. As mudanças na recomendação ficam suaves, do jeito que um bom gestor decidiria na prática.</p>
+      </li>
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">3</span> O que cada pergunta do formulário está realmente medindo</h3>
+        <p>As cinco perguntas que você respondeu na tela representam as informações que, segundo o artigo, mais importam para decidir o tamanho ideal do pedido. A primeira, sua média semanal, é o ponto de partida — a referência sobre a qual tudo o mais vai ajustar para cima ou para baixo. A segunda, a tendência da demanda, capta se o produto está ganhando ou perdendo popularidade: um item recém-lançado tende a crescer, um item que está saindo de linha tende a cair, e o sistema precisa reagir a essas duas situações de formas opostas. A terceira, a instabilidade, identifica produtos imprevisíveis, que merecem uma reserva extra de segurança justamente porque você não pode confiar tanto na média. A quarta, a validade, evita que você acumule estoque demais de algo que vai vencer antes de ser vendido. E a quinta, o custo, reconhece que manter muito dinheiro empatado em itens caros prejudica a saúde financeira do negócio, então o sistema prefere ser mais conservador nesses casos.</p>
+      </li>
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">4</span> Como o sistema combina as cinco respostas</h3>
+        <p>Por trás da tela, cada resposta sua é traduzida em um grau de intensidade — por exemplo, "estável" pode na verdade significar 70% estável e 30% levemente em alta, se o seu controle estiver bem próximo do meio. O sistema então consulta uma tabela de regras no estilo "se a demanda está subindo bastante, então aumente o pedido" ou "se o item vence rápido, então diminua o pedido", e cada regra participa da decisão final com a força correspondente ao grau da sua resposta. Regras que não se aplicam à sua situação simplesmente não opinam. No final, todas as opiniões das regras são combinadas numa única conclusão equilibrada, que se transforma num percentual de ajuste sobre a sua média semanal — é esse percentual que você vê refletido na barra e no número final da tela.</p>
+      </li>
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">5</span> Por que confiar nesse tipo de recomendação</h3>
+        <p>O artigo original testou esse método durante várias semanas reais, comparando a recomendação automática com o julgamento manual de quem cuidava do estoque, num caso de uma empresa de produtos para diagnóstico e pesquisa em saúde. O resultado mostrou que o sistema conseguia imitar bem o raciocínio do especialista humano, mas em uma fração do tempo, liberando essa pessoa para cuidar de outras tarefas em vez de recalcular pedidos item por item, toda semana, manualmente. A ferramenta não substitui o bom senso de quem conhece o negócio — ela existe para tornar a primeira estimativa mais rápida e mais consistente, deixando o ajuste fino e as exceções nas mãos de quem entende do produto.</p>
+      </li>
+
+    </ol>
+  </div>
+</footer>
+
+<script src="scriptNormalMode.js"></script>
+</body>
+</html>

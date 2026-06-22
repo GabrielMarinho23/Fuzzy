@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Fuzzy — Estoque de Segurança Local</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="grain"></div>
+
+<header class="topbar">
+  <div class="topbar__brand">
+    <span class="topbar__mark">μ</span>
+    <div class="topbar__title">
+      <span class="topbar__name">Painel de Estoque de Segurança</span>
+      <span class="topbar__sub">Motor de inferência Fuzzy &mdash; controlador discricionário</span>
+    </div>
+    <a href="normalMode.html" class="mode-toggle">Modo normal</a>
+  </div>
+  <div class="topbar__meta">
+    <span class="tag">Mamdani</span>
+    <span class="tag">Centroide</span>
+    <span class="tag">4 entradas → 1 saída</span>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ======================= COLUNA ESQUERDA: ENTRADAS ======================= -->
+  <section class="panel panel--inputs" aria-label="Variáveis de entrada">
+    <div class="panel__head">
+      <h2>01 — Entradas</h2>
+      <p>Ajuste os sliders para simular um item do catálogo de importação.</p>
+    </div>
+
+    <!-- desvio padrão -->
+    <article class="input-card" data-var="desvio">
+      <header class="input-card__head">
+        <h3>A procura por esse item costuma variar muito de semana para semana, ou é bem previsível? (Desvio padrão)</h3>
+        <code class="input-card__range">0 a 100 <span>(% sobre a média)</span></code>
+      </header>
+      <div class="input-card__control">
+        <input type="range" min="0" max="100" step="0.1" value="35" id="slider-desvio" class="slider">
+        <output id="value-desvio" class="input-card__value">35.0</output>
+      </div>
+      <svg class="membership-graph" id="graph-desvio" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
+      <div class="membership-readout" id="readout-desvio"></div>
+    </article>
+
+    <!-- alpha demanda -->
+    <article class="input-card" data-var="alpha">
+      <header class="input-card__head">
+        <h3>Nas últimas semanas, a procura por esse item está subindo, caindo ou estável? (α — ângulo da demanda)</h3>
+        <code class="input-card__range">&minus;π/2 a π/2 <span>(rad, regressão das últimas 3 semanas)</span></code>
+      </header>
+      <div class="input-card__control">
+        <input type="range" min="-1.570796" max="1.570796" step="0.001" value="0" id="slider-alpha" class="slider">
+        <output id="value-alpha" class="input-card__value">0.000</output>
+      </div>
+      <svg class="membership-graph" id="graph-alpha" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
+      <div class="membership-readout" id="readout-alpha"></div>
+    </article>
+
+    <!-- validade -->
+    <article class="input-card" data-var="validade">
+      <header class="input-card__head">
+        <h3>Validade</h3>
+        <code class="input-card__range">0 a 100 <span>(3 a 18 meses, normalizado)</span></code>
+      </header>
+      <div class="input-card__control">
+        <input type="range" min="0" max="100" step="0.1" value="50" id="slider-validade" class="slider">
+        <output id="value-validade" class="input-card__value">50.0</output>
+      </div>
+      <svg class="membership-graph" id="graph-validade" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
+      <div class="membership-readout" id="readout-validade"></div>
+    </article>
+
+    <!-- custo -->
+    <article class="input-card" data-var="custo">
+      <header class="input-card__head">
+        <h3>Custo</h3>
+        <code class="input-card__range">0 a 100 <span>(normalizado no catálogo total)</span></code>
+      </header>
+      <div class="input-card__control">
+        <input type="range" min="0" max="100" step="0.1" value="50" id="slider-custo" class="slider">
+        <output id="value-custo" class="input-card__value">50.0</output>
+      </div>
+      <svg class="membership-graph" id="graph-custo" viewBox="0 0 600 160" preserveAspectRatio="none"></svg>
+      <div class="membership-readout" id="readout-custo"></div>
+    </article>
+
+    <article class="input-card input-card--media" data-var="media">
+      <header class="input-card__head">
+        <h3>Média de pedidos (últimas 28 semanas)</h3>
+        <code class="input-card__range">unidades / semana</code>
+      </header>
+      <div class="input-card__control">
+        <input type="range" min="0" max="2000" step="1" value="400" id="slider-media" class="slider">
+        <output id="value-media" class="input-card__value">400</output>
+      </div>
+      <p class="input-card__note">Esta é a base aritmética. O motor fuzzy não a classifica — ele gera um coeficiente que a ajusta.</p>
+    </article>
+  </section>
+
+  <!-- ======================= COLUNA CENTRAL: MOTOR ======================= -->
+  <section class="panel panel--engine" aria-label="Motor de inferência">
+
+    <div class="panel__head">
+      <h2>02 — Inferência</h2>
+      <p>As 17 regras do artigo são avaliadas a cada ajuste. Disparos ativos acendem em âmbar.</p>
+    </div>
+
+    <div class="rules-table-wrap">
+      <table class="rules-table" id="rules-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Regra</th>
+            <th>Força</th>
+          </tr>
+        </thead>
+        <tbody id="rules-body"></tbody>
+      </table>
+    </div>
+
+    <div class="aggregation-block">
+      <h3>Agregação &amp; defuzzificação</h3>
+      <svg class="output-graph" id="graph-output" viewBox="0 0 600 200" preserveAspectRatio="none"></svg>
+      <div class="output-readout">
+        <div class="output-readout__item">
+          <span class="output-readout__label">Conjunto agregado</span>
+          <span class="output-readout__value">máximo por classe (Mamdani)</span>
+        </div>
+        <div class="output-readout__item">
+          <span class="output-readout__label">Método</span>
+          <span class="output-readout__value">centroide da área</span>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ======================= COLUNA DIREITA: RESULTADO ======================= -->
+  <section class="panel panel--result" aria-label="Resultado">
+    <div class="panel__head">
+      <h2>03 — Resultado</h2>
+      <p>Coeficiente δ aplicado sobre a média histórica.</p>
+    </div>
+
+    <div class="dial-wrap">
+      <svg class="dial" id="dial" viewBox="0 0 240 150"></svg>
+      <div class="dial-center">
+        <span class="dial-center__value" id="delta-value">0.000</span>
+        <span class="dial-center__label" id="delta-label">Neutro</span>
+      </div>
+    </div>
+
+    <div class="equation-card">
+      <span class="equation-card__label">Equação do artigo</span>
+      <code class="equation-card__eq">Estoque = Média + (Média × δ)</code>
+      <div class="equation-card__breakdown" id="equation-breakdown"></div>
+    </div>
+
+    <div class="final-card">
+      <span class="final-card__label">Pedido semanal recomendado</span>
+      <span class="final-card__value" id="final-value">400</span>
+      <span class="final-card__unit">unidades</span>
+    </div>
+
+    <div class="trace-card">
+      <span class="trace-card__label">Variáveis dominantes nesta rodada</span>
+      <ul class="trace-card__list" id="trace-list"></ul>
+    </div>
+  </section>
+
+</main>
+
+<footer class="explainer">
+  <button class="explainer__toggle" id="toggle-explainer" aria-expanded="false">
+    <span>Como este motor fuzzy funciona, passo a passo</span>
+    <span class="explainer__chevron">⌄</span>
+  </button>
+  <div class="explainer__body" id="explainer-body" hidden>
+
+    <div class="explainer__intro">
+      <p>Este protótipo implementa, em JavaScript puro, o mesmo método descrito no artigo <em>"A Inteligência Artificial (Lógica Fuzzy) para cálculo de estoque de segurança local em empresas multinacionais"</em> (Sá &amp; Wen, 2019), validado originalmente no software FuzzyLite. Abaixo, cada etapa do pipeline é explicada de forma simples, sem pressa.</p>
+    </div>
+
+    <ol class="explainer__steps">
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">1</span> Fuzzificação: transformar números em graus de pertinência</h3>
+        <p>Cada slider entrega um número "cru" — por exemplo, desvio padrão = 35. A lógica clássica perguntaria apenas "isso é alto ou baixo?", uma resposta binária. A lógica fuzzy faz uma pergunta diferente: <strong>"o quanto</strong> esse 35 é Baixo, e o quanto ele já começa a ser Neutro?"</p>
+        <p>Para responder isso, cada variável tem cinco "formas" desenhadas sobre o seu eixo: Muito Baixo, Baixo, Neutro, Alto e Muito Alto. Essas formas são trapézios e triângulos, exatamente como nas Figuras 1 e 2 do artigo. Um valor de entrada vira uma linha vertical que corta essas formas, e a altura de cada interseção é o "grau de pertinência" daquele valor àquela categoria — um número entre 0 (não pertence nada) e 1 (pertence totalmente). É comum, e essa é a ideia central do fuzzy, que um único valor pertença um pouco a duas categorias ao mesmo tempo: 35 de desvio padrão pode ser 0.4 Baixo e 0.6 Neutro simultaneamente.</p>
+      </li>
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">2</span> As quatro entradas e por que cada uma tem uma forma diferente</h3>
+        <p>O artigo usa quatro variáveis fuzzificadas: desvio padrão, validade e custo são lineares e variam de 0 a 100, então compartilham a mesma régua de classificação. Já a variável alpha_demanda (o ângulo da regressão linear das últimas três semanas de pedidos) varia em radianos, de &minus;π/2 a π/2, porque descreve uma inclinação: ângulos próximos de zero significam demanda estável, ângulos positivos indicam crescimento, e negativos indicam queda. Por isso essa variável usa a mesma escala psicométrica (Muito Baixo a Muito Alto) só que recalibrada para essa faixa angular, como mostra a Figura 2 do artigo.</p>
+      </li>
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">3</span> Base de regras: o "se isto, então aquilo" que imita o operador</h3>
+        <p>Depois de fuzzificar as quatro entradas, o sistema consulta uma tabela de 17 regras (Tabela 1 do artigo), todas no formato "SE variável é categoria ENTÃO Estoque é categoria". Por exemplo: "SE desvio_padrao é Alto ENTÃO Estoque é Alto" — ou seja, quanto mais instável a demanda histórica, maior a reserva de segurança recomendada. Já as regras de custo são invertidas de propósito: "SE custo é Alto ENTÃO Estoque é Baixo", porque manter muito capital empatado em itens caros prejudica a eficiência financeira da empresa, então o sistema prefere acumular menos desses itens e confiar mais na reposição rápida.</p>
+        <p>Cada regra só "dispara" com a força do grau de pertinência da sua condição. Se o desvio padrão deste item for 0.6 Neutro e 0.0 Alto, a regra do desvio Alto simplesmente não participa desta rodada — sua força é zero. É por isso que, no painel acima, a coluna "Força" mostra a maioria das regras apagada e só algumas acesas: são as únicas que de fato têm voz nesta combinação específica de entradas.</p>
+      </li>
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">4</span> Agregação: somando as opiniões das regras</h3>
+        <p>Cada regra ativa "vota" numa categoria de Estoque (Muito Baixo, Baixo, Neutro, Alto ou Muito Alto) com uma certa força. Se duas regras diferentes votam na mesma categoria, o sistema mantém o voto mais forte entre elas (esse é o método de agregação por máximo, padrão em sistemas Mamdani como este). O resultado é uma única "paisagem" de pertinência para a saída — o gráfico em âmbar que aparece na seção de agregação acima — combinando todos os votos das regras disparadas.</p>
+      </li>
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">5</span> Defuzzificação: voltando a ser um número só</h3>
+        <p>Aquela paisagem de pertinência ainda não é um número que se possa usar numa equação. Para extrair um único valor representativo, o artigo usa a técnica do centroide: imagine a área sob a curva agregada como se fosse uma chapa de metal recortada naquele formato. O centroide é o ponto de equilíbrio dessa chapa — o lugar exato onde ela ficaria perfeitamente balanceada se você a apoiasse em um pino. Esse ponto de equilíbrio, no eixo de &minus;1 a 1, é o número δ (delta) que o painel mostra no medidor à direita.</p>
+      </li>
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">6</span> Da lógica fuzzy de volta à logística real</h3>
+        <p>O δ sozinho não significa nada para quem faz o pedido semanal. Por isso o artigo o transforma num coeficiente multiplicador sobre a média aritmética de pedidos das últimas 28 semanas, segundo a equação <code>Estoque = Média + (Média × δ)</code>. Um δ positivo (tendência às categorias Alto/Muito Alto) empurra o pedido para cima da média histórica; um δ negativo empurra para baixo. É essa conta final, mostrada nos cartões "Equação" e "Pedido semanal recomendado", que substitui o julgamento manual e subjetivo do operador descrito na introdução do artigo.</p>
+      </li>
+
+      <li class="explainer__step">
+        <h3><span class="explainer__num">7</span> Por que isso é melhor do que regras binárias simples</h3>
+        <p>O artigo relata que tentativas anteriores com lógica clássica e algoritmos binários falharam porque a "característica multivalorada do problema" — várias variáveis interagindo em graus parciais — causava desproporcionalidade de pesos. Numa régua binária, um item com desvio padrão 49 e outro com 51 cairiam em categorias opostas (Baixo vs Alto), gerando decisões abruptamente diferentes para itens quase idênticos. Na lógica fuzzy, a transição é suave: 49 e 51 produzem graus de pertinência muito parecidos, e portanto recomendações de estoque muito parecidas — exatamente como um gestor experiente decidiria na prática, sem cortes artificiais.</p>
+      </li>
+
+    </ol>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
